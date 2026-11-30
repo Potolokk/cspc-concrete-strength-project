@@ -2,9 +2,9 @@ import pandas as pd
 from pathlib import Path
 
 
-raw_path = Path("Concrete_Data.csv")
-clean_path = Path("Clean_Data.csv")
-summ_path = Path("Data_Quality_Summary.txt")
+raw_path = Path("data/Concrete_Data.csv")
+clean_path = Path("data/Clean_Data.csv")
+summ_path = Path("results/Data_Quality_Summary.txt")
 
 def load_data(path=raw_path):
     '''Loads the raw csv file into a data frame'''
