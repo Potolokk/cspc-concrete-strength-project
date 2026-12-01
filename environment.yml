@@ -7,4 +7,6 @@ dependencies:
 - numpy
 - pytest
 - pandas
+- matplotlib
+- scipy
 - snakemake
