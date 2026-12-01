@@ -2,7 +2,10 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import scipy.stats as stats
+from pathlib import Path
 
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "results"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 # Load cleaned concrete dataset
 df = pd.read_csv("data/Clean_Data.csv")
 
@@ -40,7 +43,7 @@ for i, col in enumerate(columns):
     axes[i].set_ylabel("Frequency")
 
 plt.tight_layout()
-plt.savefig("concrete_distributions.png")
+plt.savefig(OUTPUT_DIR / "concrete_distributions.png")
 print("\n2. Saved distribution plots as 'concrete_distributions.png'")
 plt.close()
 
@@ -53,7 +56,7 @@ for i, col in enumerate(columns):
     axes[i].set_title(col)
 
 plt.tight_layout()
-plt.savefig("concrete_boxplots.png")
+plt.savefig(OUTPUT_DIR / "concrete_boxplots.png")
 print("3. Saved box plots as 'concrete_boxplots.png'")
 plt.close()
 
@@ -67,7 +70,7 @@ for col in features:
     plt.tight_layout()
 
     filename = col.split("(")[0].strip().lower().replace(" ", "_")
-    plt.savefig(f"strength_vs_{filename}.png")
+    plt.savefig(OUTPUT_DIR / f"strength_vs_{filename}.png")
     plt.close()
 
 print("\n4. Saved scatter plots for all input variables.")
