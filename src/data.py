@@ -78,6 +78,7 @@ if __name__ == "__main__":
     validate(clean)
     save_clean(clean)
     summary = quality_summary(raw, clean)
+    summ_path.parent.mkdir(parents=True, exist_ok=True)
     summ_path.write_text(summary)
     print(summary)
     print(f"\nSaved files: {clean_path}, {summ_path}")
