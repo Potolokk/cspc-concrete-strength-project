@@ -1,0 +1,136 @@
+STATISTICAL ANALYSIS OF CONCRETE COMPRESSIVE STRENGTH (part 3)
+rows: 1005, different mixtures: 427, alpha = 0.05, bootstrap resamples = 10000, CV folds = 10, seed = 42
+
+1. CORRELATIONS
+Pearson correlation matrix:
+                  Cement   Slag  FlyAsh  Water  Superplasticizer  CoarseAgg  FineAgg    Age  Strength
+Cement                 1 -0.303  -0.386 -0.057             0.061     -0.086   -0.245  0.086     0.488
+Slag              -0.303      1  -0.312   0.13              0.02     -0.278    -0.29 -0.043     0.103
+FlyAsh            -0.386 -0.312       1 -0.283             0.414     -0.026     0.09 -0.159    -0.081
+Water             -0.057   0.13  -0.283      1            -0.647     -0.212   -0.445  0.279     -0.27
+Superplasticizer   0.061   0.02   0.414 -0.647                 1     -0.242    0.208 -0.194     0.344
+CoarseAgg         -0.086 -0.278  -0.026 -0.212            -0.242          1   -0.162 -0.005    -0.145
+FineAgg           -0.245  -0.29    0.09 -0.445             0.208     -0.162        1 -0.157    -0.186
+Age                0.086 -0.043  -0.159  0.279            -0.194     -0.005   -0.157      1     0.337
+Strength           0.488  0.103  -0.081  -0.27             0.344     -0.145   -0.186  0.337         1
+
+Spearman correlation matrix:
+                  Cement   Slag  FlyAsh  Water  Superplasticizer  CoarseAgg  FineAgg    Age  Strength
+Cement                 1 -0.279  -0.407 -0.061            -0.005      -0.12   -0.188  0.005     0.461
+Slag              -0.279      1  -0.236  0.078             0.071     -0.342   -0.306 -0.017      0.14
+FlyAsh            -0.407 -0.236       1 -0.314             0.502      0.045    0.057  0.003    -0.056
+Water             -0.061  0.078  -0.314      1            -0.672     -0.256   -0.338  0.095    -0.284
+Superplasticizer  -0.005  0.071   0.502 -0.672                 1     -0.171    0.158 -0.009     0.322
+CoarseAgg          -0.12 -0.342   0.045 -0.256            -0.171          1    -0.09 -0.048    -0.163
+FineAgg           -0.188 -0.306   0.057 -0.338             0.158      -0.09        1 -0.058    -0.193
+Age                0.005 -0.017   0.003  0.095            -0.009     -0.048   -0.058      1     0.605
+Strength           0.461   0.14  -0.056 -0.284             0.322     -0.163   -0.193  0.605         1
+
+Correlation of each variable with strength. CI: cluster bootstrap over mixtures (10000 resamples). p_perm: cluster permutation test (10000 shuffles, smallest possible p = 0.0001); significance uses p_perm with Bonferroni over 9 variables (threshold 0.0056).
+p_naive (scipy.stats.pearsonr) treats the 1005 rows as independent and is shown only for comparison:
+                  pearson_r  spearman_rho    p_naive  ci_low  ci_high  p_perm  significant_bonferroni
+variable                                                                                             
+WB                  -0.6108       -0.5908 7.932e-104 -0.6573  -0.5569  0.0001                    True
+Cement               0.4883        0.4614  2.462e-61  0.4241   0.5478  0.0001                    True
+Superplasticizer     0.3442        0.3218  2.484e-29  0.2543   0.4226  0.0001                    True
+Age                  0.3374        0.6054  3.572e-28  0.2899   0.3888  0.0001                    True
+Water               -0.2696       -0.2843  3.363e-18 -0.3625  -0.1745  0.0001                    True
+FineAgg             -0.1864       -0.1933   2.59e-09 -0.2813 -0.09061  0.0003                    True
+CoarseAgg           -0.1447       -0.1629  4.098e-06 -0.2442 -0.03914  0.0018                    True
+Slag                 0.1034        0.1403   0.001031 0.01727   0.1906  0.0251                   False
+FlyAsh             -0.08065      -0.05632    0.01054 -0.1647 0.003837  0.0855                   False
+
+2. RELATIONSHIPS BETWEEN FEATURES
+Feature pairs with |r| >= 0.35:
+  feature_1         feature_2       r
+0     Water  Superplasticizer -0.6469
+1     Water           FineAgg -0.4449
+2    FlyAsh  Superplasticizer  0.4142
+3    Cement            FlyAsh -0.3856
+
+Total mass of the 7 ingredients: mean 2341 kg/m3, SD 65 kg/m3 (CV 2.8%), range 2195-2551 kg/m3
+-> the ingredients add up to an almost constant mass, so they cannot vary independently
+
+Variance inflation factors (VIF > 5 = strong multicollinearity):
+Cement             7.45
+Slag               7.26
+FlyAsh             6.08
+Water              6.84
+Superplasticizer   2.87
+CoarseAgg          4.96
+FineAgg            6.97
+Age                1.12
+
+3. STATISTICAL TESTS
+Wilcoxon signed-rank test, same mixture at two ages (Bonferroni over 5 tests):
+   from_day  to_day  n_pairs  median_gain_MPa  share_increased  W   p_value  significant_bonferroni
+0         3       7       64             8.19           0.9844 23 1.038e-11                    True
+1         7      28      114            12.78                1  0 1.918e-20                    True
+2        28      90       51             7.82                1  0 5.144e-10                    True
+3        90     180       23             1.67                1  0 2.384e-07                    True
+4       180     365       14              2.3           0.8571  3 0.0006104                    True
+
+Mann-Whitney U test, f(t)/f(28) of mixtures with vs without slag/fly ash:
+           age  n_with_scm  n_plain  median_with_scm  median_plain    U  p_value
+0       7 days          69       45           0.5968        0.6462 1234  0.06526
+1  56-100 days         108       25            1.235         1.203 1620   0.1206
+
+4. CURVE FITTING (scipy.optimize.curve_fit)
+Uncertainties: SE and 95% CI from a cluster bootstrap over mixtures (2000 refits); curve_fit's own SE assumes independent points.
+Abrams' law f28 = A / B^(w/b), 419 samples at 28 days (416 mixtures):
+  A = 137.5 MPa, bootstrap SE 7.9, 95% CI [122.7, 153.4] (curve_fit SE 6.6)
+  B = 19.70, bootstrap SE 2.60, 95% CI [15.22, 25.43] (curve_fit SE 2.32)
+  R^2 = 0.634; Pearson r(w/b, f28) = -0.763, p = 6.65e-81
+  same law with water/cement instead of water/binder: R^2 = 0.476
+ACI 209 f(t)/f28 = t / (28(1-beta) + beta t), 554 ratios from 177 mixtures:
+  beta = 0.783, bootstrap SE 0.011, 95% CI [0.760, 0.803] (curve_fit SE 0.006)
+  a = 6.06 days, R^2 = 0.836, long-term limit 1/beta = 1.28
+  ACI default beta = 0.85: R^2 = 0.804, long-term limit = 1.18
+
+5. MULTIPLE LINEAR REGRESSION
+Model comparison (CV = grouped 10-fold cross-validation, mixtures never shared between training and test folds; Wald_F/Wald_p = cluster-robust test of 'all slopes = 0'):
+                                   predictors     R2  adj_R2  RMSE  CV_R2  CV_R2_sd  CV_RMSE  CV_RMSE_sd  Wald_F     Wald_p
+model                                                                                                                      
+A                             8 raw variables 0.6039  0.6007 10.24 0.5904   0.06166    10.42      0.7555   120.2  3.19e-104
+B                     7 ingredients + ln(Age) 0.8117  0.8102 7.063 0.8029   0.04478    7.225      0.6885   274.9  5.76e-163
+C                      water/binder + ln(Age) 0.7401  0.7395 8.299 0.7363   0.04922    8.359      0.9211   564.9  1.52e-120
+D      B + ln(Age)^2 + ln(Age) x binder/water 0.8281  0.8258 6.749 0.8137   0.04957    7.026      0.8095   388.8   7.8e-227
+
+Model B (7 ingredients + ln(Age)) coefficients, cluster-robust standard errors by mixture:
+                    coef  robust_se      t  robust_p  classic_p  delta_R2
+Intercept         -71.62      34.95 -2.049   0.04109  9.559e-05       NaN
+Cement            0.1321    0.01044  12.65 2.271e-31  7.012e-91    0.0956
+Slag              0.1115     0.0123  9.066 4.555e-18  5.416e-51    0.0479
+FlyAsh           0.09209    0.01356  6.791 3.748e-11  1.698e-25   0.02177
+Water             -0.132    0.05685 -2.323   0.02068  1.674e-06   0.00439
+Superplasticizer  0.1121     0.1223 0.9166    0.3599    0.08113 0.0005764
+CoarseAgg        0.02729    0.01184  2.305   0.02164  2.444e-05  0.003399
+FineAgg          0.03397     0.0133  2.554   0.01098  4.599e-06  0.004014
+lnAge              8.662       0.28  30.94 5.22e-111 4.466e-241    0.3799
+
+Residual checks of model B:
+  Shapiro-Wilk: W = 0.9913, p = 1.17e-05
+  Breusch-Pagan: LM = 94.1, p = 6.94e-17
+  residual SD for fitted < 30 MPa: 5.65 MPa, fitted >= 50 MPa: 9.61 MPa
+  residual SD by third of the predicted strength (low/middle/high): 5.72, 6.25, 8.76 MPa
+  same model for log(strength): residual SD by third 0.307, 0.172, 0.227, Breusch-Pagan p = 1.71e-09 -> the log transform over-corrects
+
+Model D (B + ln(Age)^2 + ln(Age) x binder/water): extra terms, cluster-robust:
+                   coef  std_err      t   p_value
+lnAge             10.14    3.941  2.574    0.0104
+lnAge2           -0.353   0.1418 -2.489   0.01319
+lnAge_x_Cement 0.006394 0.002481  2.578   0.01028
+lnAge_x_Slag    0.02067 0.004089  5.056  6.36e-07
+lnAge_x_FlyAsh  0.01635  0.00484  3.379 0.0007957
+lnAge_x_Water   -0.0171  0.01689 -1.013    0.3118
+
+  joint Wald test of the 4 age x composition terms: F = 9.64, p = 1.79e-07
+  Wald test of ln(Age)^2: F = 6.20, p = 0.0132
+
+Strength gain between ages implied by the ln(Age) term of model B vs the measured median gain of the same mixtures:
+   from_day  to_day  median_gain_MPa  model_B_gain_MPa
+0         3       7             8.19              7.34
+1         7      28            12.78             12.01
+2        28      90             7.82             10.11
+3        90     180             1.67             6.004
+4       180     365              2.3             6.124

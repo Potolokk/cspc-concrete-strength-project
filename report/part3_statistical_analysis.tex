@@ -1,0 +1,291 @@
+% ============================================================================
+%  PART 3 - STATISTICAL ANALYSIS: text for the group paper
+%  (report/cspv_paper_template.tex, two-column format)
+%
+%  Copy each block into the matching place of the template:
+%     BLOCK 1 -> \section{Methods}               (as a subsection)
+%     BLOCK 2 -> \section{Results}               (subsections, 2 tables, 3 figures)
+%     BLOCK 3 -> \section{Discussion}            (as a subsection)
+%     BLOCK 4 -> thebibliography                 (3 new references)
+%
+%  Packages: graphicx and booktabs (both already loaded by the template).
+%  Figure paths assume the paper is compiled inside report/ (as in the repo).
+%  Every number comes from results/Statistical_Analysis_Summary.txt, produced by
+%  `python src/stats_analysis.py` (or `snakemake --cores 1`).
+%  If the paper is too long: Figure "fig:regression" and Table "tab:models"
+%  can be removed, their numbers are also given in the text.
+%  results/factor_summary.png is an extra figure (e.g. for the poster).
+% ============================================================================
+
+
+% ============================== BLOCK 1: METHODS ==============================
+\subsection{Statistical analysis}
+All statistics were computed with NumPy, SciPy~\cite{scipy}, pandas and Matplotlib
+in \texttt{src/stats\_analysis.py} (Snakemake rule \texttt{stats}); all tests are
+two-sided with $\alpha = 0.05$.
+
+\textbf{Repeated mixtures.} The 1005 cleaned samples contain only 427 distinct
+mixtures, because the same mixture was tested at several ages. Rows of one mixture
+are therefore not independent, and every resampling step below keeps all rows of a
+mixture together.
+
+\textbf{Correlation.} We computed Pearson's $r$ (\texttt{scipy.stats.pearsonr},
+linear association) and Spearman's $\rho$ (\texttt{spearmanr}, monotonic
+association) between all variables and for the derived water/binder ratio $w/b$,
+where the binder is cement + slag + fly ash. Because the p-value of \texttt{pearsonr} assumes
+independent rows, the 95\% confidence intervals of $r$ come from a Monte Carlo
+cluster bootstrap (10\,000 resamples of whole mixtures) and the p-values from a
+cluster permutation test (10\,000 shuffles): recipe variables were shuffled between
+mixtures, so that every mixture keeps all its rows, and age between the tests of the
+same mixture. The p-values were Bonferroni-corrected for the nine variables
+(threshold $0.05/9 = 0.0056$).
+Multicollinearity was measured by the variance inflation factor
+$\mathrm{VIF}_j = 1/(1-R_j^2)$.
+
+\textbf{Tests.} The effect of age was tested on the \emph{same} mixtures with the
+Wilcoxon signed-rank test (\texttt{wilcoxon}) between consecutive test ages (3, 7,
+28, 90, 180 and 365~days). The Mann--Whitney $U$ test (\texttt{mannwhitneyu})
+compared the strength development of mixtures with and without slag or fly ash.
+
+\textbf{Curve fitting.} With \texttt{scipy.optimize.curve\_fit} we fitted Abrams'
+law~\cite{abrams1918}, $f_{28} = A/B^{\,w/b}$, to the 419 samples tested at
+28~days, and the ACI~209 strength-development curve~\cite{aci209},
+$f(t)/f_{28} = t/(a+\beta t)$ with $a = 28(1-\beta)$ so that it passes through~1
+at 28~days, to 554 strength ratios of 177 mixtures tested at 28~days and at other
+ages. The fitted $\beta$ was compared with the ACI default for moist-cured
+ordinary cement ($a = 4$~days, $\beta = 0.85$). The $\pm$ values of fitted
+parameters are standard errors from a cluster bootstrap over mixtures (2000 refits),
+since the errors returned by \texttt{curve\_fit} also assume independent points.
+
+\textbf{Regression.} Four least-squares models (\texttt{numpy.linalg.lstsq}) were
+compared: (A) the eight raw variables, (B) the seven ingredients and
+$\ln(\mathrm{age})$, (C) only $w/b$ and $\ln(\mathrm{age})$, and (D) model~B plus
+$(\ln \mathrm{age})^2$ and the products of $\ln(\mathrm{age})$ with cement, slag, fly
+ash and water, which let strength saturate and the age effect depend on the
+composition. Standard errors and the overall F-test (a Wald
+test) are cluster-robust by mixture, and the unique contribution of a predictor is the drop
+of $R^2$ when it is removed ($\Delta R^2$). Prediction accuracy was estimated by
+grouped 10-fold cross-validation (CV): all rows of a mixture are in the same fold,
+so a model is always tested on mixtures it has never seen. Residuals were checked
+with the Shapiro--Wilk test (\texttt{shapiro}), a Q--Q plot (\texttt{probplot}) and
+the Breusch--Pagan test for non-constant variance.
+
+
+% ============================== BLOCK 2: RESULTS ==============================
+\subsection{Factors related to strength}
+Figure~\ref{fig:heatmap} shows the correlation matrix and Table~\ref{tab:factors}
+the correlations with strength. Among the ingredients, cement has the strongest
+correlation ($r = 0.49$), followed by superplasticizer ($0.34$); water ($-0.27$)
+and the two aggregates ($-0.19$, $-0.14$) are negatively correlated. The derived
+water/binder ratio is the strongest single correlate ($r = -0.61$; $-0.76$ for the
+samples tested at 28~days). For age, Spearman's $\rho = 0.61$ is much larger than
+Pearson's $r = 0.34$: strength rises monotonically but not linearly with age. With the
+repeated mixtures taken into account, the weak correlation of slag ($p = 0.025$) is
+not significant after the Bonferroni correction, and fly ash shows no reliable
+association ($p = 0.085$; its interval contains zero); all other correlations are
+significant ($p \le 0.002$). Treating the 1005 rows as independent (\texttt{pearsonr}) would have
+given $p = 0.001$ for slag and $p = 0.011$ for fly ash.
+
+The ingredients are also related to each other. Water is strongly anti-correlated
+with superplasticizer ($r = -0.65$) and fine aggregate ($-0.44$); fly ash is
+positively correlated with superplasticizer ($0.41$) and negatively with cement
+($-0.39$). The seven ingredients add up to an almost constant mass
+($2341 \pm 65$~kg/m$^3$, 2.8\% variation): five of them have a VIF above 5
+(6.1--7.4), coarse aggregate lies at the threshold (5.0) and superplasticizer below
+it (2.9), whereas age is independent of the recipe (VIF $= 1.1$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../results/correlation_heatmap.png}
+  \caption{Pearson correlation matrix of the ingredients, age and compressive
+  strength ($n = 1005$).}
+  \label{fig:heatmap}
+\end{figure}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{Relationship of each variable with compressive strength: Pearson $r$ with
+  95\% cluster-bootstrap confidence interval, Spearman $\rho$, and the coefficient
+  of model~B with its cluster-robust standard error (SE), p-value and unique
+  contribution $\Delta R^2$. Coefficients are in MPa per kg/m$^3$ (for age: MPa per
+  unit of $\ln$ day). $^\dagger$Not significant after Bonferroni correction
+  (cluster permutation $p > 0.0056$).
+  $^\ddagger$Derived variable, not used in model~B.}
+  \label{tab:factors}
+  \begin{tabular}{@{}lrcrrrr@{}}
+    \toprule
+    Variable & Pearson $r$ & 95\% CI of $r$ & Spearman $\rho$ & Coef.\ (SE) & $p$ & $\Delta R^2$ (\%) \\
+    \midrule
+    Cement & $0.488$ & $[0.424, 0.548]$ & $0.461$ & $0.132$ $(0.010)$ & $2.3\times10^{-31}$ & 9.6 \\
+    Blast furnace slag & $0.103^\dagger$ & $[0.017, 0.191]$ & $0.140$ & $0.111$ $(0.012)$ & $4.6\times10^{-18}$ & 4.8 \\
+    Fly ash & $-0.081^\dagger$ & $[-0.165, 0.004]$ & $-0.056$ & $0.092$ $(0.014)$ & $3.7\times10^{-11}$ & 2.2 \\
+    Water & $-0.270$ & $[-0.362, -0.175]$ & $-0.284$ & $-0.132$ $(0.057)$ & $0.021$ & 0.4 \\
+    Superplasticizer & $0.344$ & $[0.254, 0.423]$ & $0.322$ & $0.112$ $(0.122)$ & $0.36$ & 0.1 \\
+    Coarse aggregate & $-0.145$ & $[-0.244, -0.039]$ & $-0.163$ & $0.027$ $(0.012)$ & $0.022$ & 0.3 \\
+    Fine aggregate & $-0.186$ & $[-0.281, -0.091]$ & $-0.193$ & $0.034$ $(0.013)$ & $0.011$ & 0.4 \\
+    Age (model B: $\ln$ age) & $0.337$ & $[0.290, 0.389]$ & $0.605$ & $8.66$ $(0.28)$ & $5.2\times10^{-111}$ & 38.0 \\
+    Water/binder ratio$^\ddagger$ & $-0.611$ & $[-0.657, -0.557]$ & $-0.591$ & -- & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Effect of age}
+For the same mixture, strength increased between every pair of consecutive test
+ages (Wilcoxon, all $p < 0.001$, significant after Bonferroni correction). The
+median gain was 8.2~MPa from 3 to 7~days, 12.8~MPa from 7 to 28~days and 7.8~MPa
+from 28 to 90~days, but only 1.7~MPa from 90 to 180 and 2.3~MPa from 180 to
+365~days. The ACI~209 curve describes this development well
+(Figure~\ref{fig:laws}b): the fit gives $\beta = 0.783 \pm 0.011$ (95\%
+bootstrap interval 0.760--0.803; $a = 6.1$~days, $R^2 = 0.84$), so the default
+$\beta = 0.85$ ($R^2 = 0.80$) lies outside the interval. The fitted curve tends to
+$1/\beta = 1.28$ times the 28-day strength, the default curve to 1.18. Mixtures with slag or fly ash reached a slightly lower fraction of their
+28-day strength at 7~days (median 0.60 vs.\ 0.65) and a slightly higher one at
+56--100~days (1.23 vs.\ 1.20) than plain cement mixtures, but neither difference was
+significant (Mann--Whitney $p = 0.065$ and $p = 0.12$).
+
+\subsection{Abrams' law}
+The 28-day strength decreases with the water/binder ratio as described by Abrams'
+law (Figure~\ref{fig:laws}a), with $A = 137 \pm 8$~MPa, $B = 19.7 \pm 2.6$ and
+$R^2 = 0.63$. With the classical water/cement ratio instead of water/binder, the
+same law gives only $R^2 = 0.48$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../results/empirical_laws.png}
+  \caption{(a) Abrams' law: 28-day strength against the water/binder ratio with the
+  fitted curve $f_{28} = A/B^{\,w/b}$. (b) Strength of the same mixture relative to
+  its 28-day strength. Orange: fitted ACI~209 curve ($R^2 = 0.84$); dashed: ACI
+  default for ordinary cement ($R^2 = 0.80$).}
+  \label{fig:laws}
+\end{figure*}
+
+\subsection{Linear regression}
+Table~\ref{tab:models} compares the four linear models; all four are highly
+significant (cluster-robust Wald test, $p < 10^{-100}$). With the raw variables
+(model~A), the cross-validated $R^2$ is 0.59. Replacing age by $\ln(\mathrm{age})$
+(model~B) raises it to $0.80 \pm 0.04$, with an RMSE of $7.2 \pm 0.7$~MPa on unseen
+mixtures; this is almost the same as on the training data ($R^2 = 0.81$), so the
+model does not overfit. The two variables $w/b$ and $\ln(\mathrm{age})$ alone
+(model~C) already reach a CV $R^2$ of 0.74. Model~D improves the prediction only
+slightly (CV $R^2 = 0.81$, RMSE 7.0~MPa), although its age--composition terms are
+jointly significant (Wald test, $p = 1.8\times10^{-7}$): strength grows faster with
+age in mixtures with more slag ($p = 6.4\times10^{-7}$) and fly ash ($p < 0.001$),
+and the negative $(\ln \mathrm{age})^2$ term ($p = 0.013$) describes the
+saturation. In model~B (Table~\ref{tab:factors}),
+$\ln(\mathrm{age})$ has by far the largest unique contribution
+($\Delta R^2 = 38\%$), followed by cement (9.6\%), slag (4.8\%) and fly ash (2.2\%).
+Cement, slag and fly ash increase strength by 0.13, 0.11 and 0.09~MPa per
+kg/m$^3$; water decreases it ($-0.13$~MPa per kg/m$^3$, $p = 0.021$), and
+superplasticizer has no significant effect once the other ingredients are in the
+model ($p = 0.36$). The residuals (Figure~\ref{fig:regression}) are close to normal
+but with heavier tails (Shapiro--Wilk $W = 0.991$, $p = 1.2\times10^{-5}$), and
+their spread grows with strength (Breusch--Pagan $p < 10^{-16}$; residual SD
+5.7~MPa for predictions below 30~MPa against 9.6~MPa above 50~MPa).
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Linear models of compressive strength: $R^2$ on all data and on unseen
+  mixtures (grouped 10-fold CV, pooled out-of-fold value $\pm$ SD between folds),
+  RMSE in MPa. Predictors: (A) the 8 raw variables; (B) the 7 ingredients and
+  $\ln$ age; (C) $w/b$ and $\ln$ age; (D) model~B, $(\ln \mathrm{age})^2$ and
+  $\ln$ age $\times$ cement, slag, fly ash and water.}
+  \label{tab:models}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Model & $R^2$ & CV $R^2$ & CV RMSE \\
+    \midrule
+    A & 0.60 & $0.59 \pm 0.06$ & $10.4 \pm 0.8$ \\
+    B & 0.81 & $0.80 \pm 0.04$ & $7.2 \pm 0.7$ \\
+    C & 0.74 & $0.74 \pm 0.05$ & $8.4 \pm 0.9$ \\
+    D & 0.83 & $0.81 \pm 0.05$ & $7.0 \pm 0.8$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{../results/regression_check.png}
+  \caption{Model~B. (a) Cross-validated predictions for unseen mixtures against the
+  measured strength (dashed: perfect prediction). (b) Normal Q--Q plot of the
+  residuals.}
+  \label{fig:regression}
+\end{figure}
+
+
+% ============================= BLOCK 3: DISCUSSION ============================
+\subsection{Interpretation of the statistical analysis}
+\textbf{Which factors matter.} Strength is controlled mainly by age and by the
+amount of binder relative to water. Cement hydration produces calcium silicate
+hydrate (C--S--H), the phase that binds the concrete, and it continues for months,
+which explains the large but decelerating effect of age. Water that is not consumed
+by hydration leaves capillary pores, which is why the water/binder ratio, and not
+water or cement alone, is the strongest single correlate. Abrams' law fits much
+better with the binder than with cement alone because slag and fly ash also react
+and bind; per kilogram they contribute less than cement (0.11 and 0.09 vs.\
+0.13~MPa per kg/m$^3$), as expected for less reactive materials.
+
+\textbf{Correlation is not effect.} When ingredients are linked, simple correlations
+can mislead. Fly ash is not correlated with strength, yet it has a clear positive
+coefficient in model~B: mixtures with fly ash usually contain less cement
+($r = -0.39$), which hides its own contribution. Conversely, superplasticizer is
+correlated with strength ($r = 0.34$) but has no significant effect once water is in
+the model, consistent with its role of allowing less water ($r = -0.65$). The small
+unique contribution of water ($\Delta R^2 = 0.4\%$) has the same origin: because the
+total mass is nearly constant, its information is shared with the other ingredients
+(VIF up to 7.4), so single coefficients should not be read as independent effects.
+
+\textbf{Strength development.} The gains slow down strongly after 28~days, and the
+fitted curve lies above the ACI default, i.e.\ these concretes keep gaining more
+strength after 28~days than ordinary cement concrete. Slowly reacting slag and fly ash are a likely reason: the direct
+comparison of mixtures with and without them was not significant, but model~D, which
+uses all samples, shows a significantly larger age effect for mixtures with more slag
+and fly ash. Differences in cement type and curing between the 17 sources of the
+dataset~\cite{yeh1998} may also contribute.
+
+\textbf{How accurately can strength be predicted?} A linear model with
+$\ln(\mathrm{age})$ predicts the strength of unseen mixtures with $R^2 \approx 0.80$
+and an RMSE of about 7~MPa, i.e.\ about 20\% of the mean strength (35~MPa). The
+$\ln(\mathrm{age})$ term cannot represent the saturation of strength: it implies a
+gain of 6.0~MPa from 90 to 180~days, where the paired data show 1.7~MPa. Adding
+saturation and age--composition interactions (model~D) helps only a little
+(CV $R^2 = 0.81$), so the remaining error comes from non-linear effects or from
+factors not recorded in the data, such as cement type and curing. Non-linear models
+should therefore be tried and compared with this baseline under the same grouped
+cross-validation: splitting by rows would put the same mixture in
+the training and the test set and can overstate the accuracy, especially for flexible models.
+
+\textbf{Consequences of the residual checks.} Non-normal residuals whose spread grows
+with strength do not bias the least-squares coefficients, but they make the classical
+standard errors and p-values unreliable; this is why all regression tests above use
+cluster-robust standard errors, which stay valid when the variance is not constant.
+They also mean that one RMSE describes the error badly: the residual SD is about
+1.7 times larger for mixtures predicted above 50~MPa than below 30~MPa, so a
+prediction interval built from a single RMSE would be too narrow exactly for
+high-strength concrete. A logarithmic transformation of strength over-corrects (the
+relative error then becomes largest for weak mixtures), so the prediction error
+should be reported as a function of the predicted strength.
+
+
+% ============================ BLOCK 4: REFERENCES =============================
+% Add to \begin{thebibliography} ... \end{thebibliography}.
+% (If \bibitem{dataset} is still the template placeholder, it can be:
+%  I-Cheng Yeh. 1998. Concrete Compressive Strength [Dataset]. UCI Machine
+%  Learning Repository. \url{https://doi.org/10.24432/C5PK67})
+
+\bibitem{yeh1998}
+I-Cheng Yeh. 1998.
+Modeling of strength of high-performance concrete using artificial neural networks.
+\textit{Cement and Concrete Research} 28, 12, 1797--1808.
+
+\bibitem{abrams1918}
+Duff A. Abrams. 1918.
+\textit{Design of Concrete Mixtures}.
+Bulletin 1, Structural Materials Research Laboratory, Lewis Institute, Chicago.
+
+\bibitem{aci209}
+ACI Committee 209. 1992.
+\textit{Prediction of Creep, Shrinkage, and Temperature Effects in Concrete
+Structures (ACI 209R-92)}.
+American Concrete Institute, Farmington Hills, MI.
