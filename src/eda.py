@@ -39,7 +39,7 @@ axes = axes.ravel()
 
 for i, col in enumerate(columns):
     axes[i].hist(df[col], bins=20, edgecolor="black")
-    axes[i].set_title(col)
+    axes[i].set_title(col.split("(")[0].strip())
     axes[i].set_ylabel("Frequency")
 
 plt.tight_layout()
@@ -53,7 +53,7 @@ axes = axes.ravel()
 
 for i, col in enumerate(columns):
     axes[i].boxplot(df[col])
-    axes[i].set_title(col)
+    axes[i].set_title(col.split("(")[0].strip())
 
 plt.tight_layout()
 plt.savefig(OUTPUT_DIR / "concrete_boxplots.png")
@@ -79,9 +79,9 @@ print("\n4. Saved scatter plots for all input variables.")
 print("\n5. Pearson correlation with concrete strength:")
 
 for col in features:
-    corr, p_value = stats.pearsonr(df[col], df[target])
+    corr, _ = stats.pearsonr(df[col], df[target])
     print(
-        f"{col}: r = {corr:.4f}, p-value = {p_value:.4e}"
+        f"{col}: r = {corr:.4f}"
     )
 
 print("\nEDA completed.")
