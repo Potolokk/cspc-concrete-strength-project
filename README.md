@@ -134,6 +134,17 @@ The tests cover column names, recipe IDs, the water-to-binder ratio, averaging r
 
 The paired comparison showed a **12.78 MPa median strength gain** from day 7 to day 28. At 28 days, a higher water-to-binder ratio was associated with lower strength. Linear regression improved on the training-mean baseline for unseen recipes, reaching a **test RMSE of 10.72 MPa**. The residual plot showed that the error depended on curing age, especially for the youngest measurements.
 
+## Team contributions
+
+| Team member | Contribution |
+|---|---|
+| Shahrizad Miralayeva | Worked with her partner across all sections of the report, sharing equal responsibility for data processing, theoretical analysis, and writing. They prepared the figures together and finalized the report. |
+| Deniz Mustafayeva | Contributed to the Pearson correlation and paired Wilcoxon analyses, their unit tests and Snakemake integration, and the corresponding report section. Also helped implement and evaluate linear regression on held-out recipes and analyze prediction errors by curing age. |
+| Darya Huseynova | Loaded the dataset with pandas, checked for missing values and duplicates, inspected outliers, and verified data types. Documented the preprocessing decisions and implemented reusable functions in `src/data.py` that Snakemake runs to produce the cleaned dataset and data quality summary. |
+| Maryam Gasimli | Worked on all sections of the report, contributed to the figures, organized the research findings, and helped review and finalize the report. |
+| Davud Rzayev | Implemented the Pearson correlation between water-to-binder ratio and 28-day strength and the Wilcoxon signed-rank test for strength gains from 7 to 28 days. Added unit tests, integrated the analysis into Snakemake, and wrote the corresponding report section. |
+| Narmin Azimzada | responsible for Exploratory Data Analysis: loading and inspecting the cleaned concrete dataset, calculating descriptive statistics, creating histograms, box plots and scatter plots to examine variable distributions and relationships with concrete compressive strength, and calculating Pearson correlation coefficients for the input features. Also generated and saved the visualizations and contributed to the analysis of the results.|
+
 ## Reference
 
 - Yeh, I.-C. (1998). **Concrete Compressive Strength** [Dataset]. UCI Machine Learning Repository. [DOI](https://doi.org/10.24432/C5PK67)
